@@ -1,0 +1,35 @@
+# 全局配置
+
+llm:
+  model: "gpt-4o"
+  temperature: 0.1
+  max_tokens: 1024
+  timeout: 30
+
+scheduler:
+  misfire_grace_time: 300
+  coalesce: true
+  max_instances: 1
+
+fetcher:
+  timeout: 15
+  max_retries: 3
+  retry_delay: 2
+  max_content_length: 5000
+  # 模拟正常浏览器 UA，避免被反爬
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+logging:
+  level: "INFO"
+  log_dir: "logs"
+  max_bytes: 10485760
+  backup_count: 5
+  console_output: true
+
+web:
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+
+database:
+  path: "data/sentinel.db"

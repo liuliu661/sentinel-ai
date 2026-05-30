@@ -1,0 +1,11 @@
+# 环境与缓存
+.env
+__pycache__/
+*.pyc
+*.db
+*.db-journal
+.vscode/
+.venv/
+venv/
+logs/
+*.log

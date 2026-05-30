@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel-AI 仪表盘</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a; color: #e2e8f0; min-height: 100vh;
+        }
+        .navbar {
+            background: #1e293b; padding: 16px 32px; display: flex;
+            justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #334155;
+        }
+        .navbar h1 { font-size: 20px; color: #38bdf8; }
+        .navbar .status { color: #4ade80; font-size: 14px; }
+        .navbar .status::before { content: "● "; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px; margin-bottom: 24px;
+        }
+        .stat-card {
+            background: #1e293b; border-radius: 12px; padding: 20px;
+            border: 1px solid #334155; transition: transform 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-card .label { font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
+        .stat-card .value { font-size: 28px; font-weight: 700; }
+        .stat-card .value.green { color: #4ade80; }
+        .stat-card .value.red { color: #f87171; }
+        .stat-card .value.blue { color: #38bdf8; }
+        .stat-card .value.yellow { color: #facc15; }
+
+        .section { margin-bottom: 24px; }
+        .section-title {
+            font-size: 16px; font-weight: 600; margin-bottom: 12px;
+            padding-bottom: 8px; border-bottom: 1px solid #334155; color: #38bdf8;
+        }
+        table {
+            width: 100%; border-collapse: collapse;
+            background: #1e293b; border-radius: 8px; overflow: hidden;
+        }
+        th {
+            text-align: left; padding: 12px 16px; background: #0f172a;
+            color: #94a3b8; font-size: 13px; font-weight: 500;
+        }
+        td { padding: 10px 16px; border-top: 1px solid #334155; font-size: 14px; }
+        tr:hover td { background: #1e293b88; }
+
+        .badge {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 12px; font-weight: 500;
+        }
+        .badge-green { background: #065f46; color: #6ee7b7; }
+        .badge-red { background: #7f1d1d; color: #fca5a5; }
+        .badge-blue { background: #1e3a5f; color: #93c5fd; }
+        .badge-gray { background: #374151; color: #9ca3af; }
+        .badge-yellow { background: #713f12; color: #fde68a; }
+
+        .pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+        .pulse-green { background: #4ade80; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        @media (max-width: 768px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .container { padding: 16px; }
+            td, th { padding: 8px; font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>Sentinel-AI 智能哨兵</h1>
+        <span class="status">运行中 | {{ now }}</span>
+    </nav>
+
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="label">总执行</div>
+                <div class="value blue">{{ stats.total_executions }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">成功</div>
+                <div class="value green">{{ stats.successful }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">失败</div>
+                <div class="value red">{{ stats.failed }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">触发</div>
+                <div class="value yellow">{{ stats.triggered_count }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">告警</div>
+                <div class="value red">{{ stats.total_alerts }}</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">调度任务</div>
+            <table>
+                <thead><tr><th>Job ID</th><th>名称</th><th>下次执行</th><th>状态</th></tr></thead>
+                <tbody>
+                    {% for job in jobs %}
+                    <tr>
+                        <td><code>{{ job.job_id }}</code></td>
+                        <td>{{ job.name }}</td>
+                        <td>{{ job.next_run }}</td>
+                        <td>
+                            {% if job.pending %}
+                                <span class="badge badge-gray">暂停</span>
+                            {% else %}
+                                <span class="pulse pulse-green"></span>
+                                <span class="badge badge-green">运行中</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not jobs %}
+                    <tr><td colspan="4" style="text-align:center;color:#6b7280">暂无任务</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <div class="section-title">配置任务</div>
+            <table>
+                <thead><tr><th>ID</th><th>名称</th><th>数据源</th><th>间隔</th><th>标签</th><th>状态</th></tr></thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr>
+                        <td><code>{{ task.id }}</code></td>
+                        <td>{{ task.name }}</td>
+                        <td><span class="badge badge-blue">{{ task.source_type }}</span></td>
+                        <td>{{ task.interval_minutes }} 分钟</td>
+                        <td>{% for tag in task.tags %}<span class="badge badge-gray">{{ tag }}</span> {% endfor %}</td>
+                        <td>{% if task.enabled %}<span class="badge badge-green">启用</span>{% else %}<span class="badge badge-gray">禁用</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <div class="section-title">最近告警</div>
+            <table>
+                <thead><tr><th>时间</th><th>任务</th><th>原因</th><th>数据</th><th>通知</th></tr></thead>
+                <tbody>
+                    {% for alert in alerts %}
+                    <tr>
+                        <td>{{ alert.created_at }}</td>
+                        <td>{{ alert.task_name or alert.task_id }}</td>
+                        <td>{{ alert.reason[:80] }}{% if alert.reason|length > 80 %}...{% endif %}</td>
+                        <td><code>{{ alert.extracted_data[:60] }}</code></td>
+                        <td>{% if alert.notified %}<span class="badge badge-green">已通知</span>{% else %}<span class="badge badge-yellow">待通知</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    {% if not alerts %}
+                    <tr><td colspan="5" style="text-align:center;color:#6b7280">暂无告警</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <div class="section-title">执行记录</div>
+            <table>
+                <thead><tr><th>时间</th><th>任务</th><th>状态</th><th>触发</th><th>耗时</th><th>错误</th></tr></thead>
+                <tbody>
+                    {% for ex in executions %}
+                    <tr>
+                        <td>{{ ex.created_at }}</td>
+                        <td><code>{{ ex.task_id }}</code></td>
+                        <td>{% if ex.status == 'success' %}<span class="badge badge-green">成功</span>{% else %}<span class="badge badge-red">{{ ex.status }}</span>{% endif %}</td>
+                        <td>{% if ex.triggered %}<span class="badge badge-yellow">触发</span>{% else %}<span class="badge badge-gray">-</span>{% endif %}</td>
+                        <td>{{ ex.duration_ms }}ms</td>
+                        <td style="color:#f87171">{{ ex.error_message[:50] if ex.error_message else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // 自动刷新，懒得写 websocket
+        setTimeout(() => location.reload(), 60000);
+    </script>
+</body>
+</html>

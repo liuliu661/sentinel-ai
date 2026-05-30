@@ -1,0 +1,53 @@
+# 任务配置文件
+# 每个任务 = 一个监控目标，按 interval 自动调度
+
+tasks:
+  - id: python_release_monitor
+    name: "Python 新版本监控"
+    description: "监控 Python 官网下载页"
+    enabled: true
+    source_type: webpage
+    url: "https://www.python.org/downloads/"
+    method: GET
+    interval_minutes: 30
+    rule: "检查页面中是否发布了 Python 3.13 或更高版本的正式版。如果发现新版本，提取版本号和发布日期。"
+    notify_channels:
+      - console
+      # - email
+      # - wecom
+    tags:
+      - python
+      - release
+
+  - id: hacker_news_top
+    name: "Hacker News 热门"
+    description: "监控 HN 首页是否有高分 AI 相关帖子"
+    enabled: true
+    source_type: webpage
+    url: "https://news.ycombinator.com/"
+    method: GET
+    interval_minutes: 60
+    rule: "检查首页是否有得分超过 100 且标题包含 AI、LLM、GPT 或 Claude 的帖子。如果有，提取标题和链接。"
+    notify_channels:
+      - console
+    tags:
+      - tech
+      - ai
+
+  - id: github_cpython_release
+    name: "CPython Release 监控"
+    description: "通过 GitHub API 检查 CPython 新 release"
+    enabled: false
+    source_type: api
+    url: "https://api.github.com/repos/python/cpython/releases/latest"
+    method: GET
+    headers:
+      Accept: "application/json"
+    interval_minutes: 120
+    rule: "检查最新 release 的 tag_name 是否包含 3.13 或更高版本号，如果是则提取版本号和发布时间。"
+    notify_channels:
+      - console
+      # - webhook
+    tags:
+      - github
+      - python

@@ -1,0 +1,13 @@
+langchain
+langchain-openai
+pydantic>=2.0
+apscheduler
+requests
+beautifulsoup4
+python-dotenv
+pyyaml
+flask
+feedparser
+tenacity
+colorama
+click
